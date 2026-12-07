@@ -1,8 +1,12 @@
 package com.shaeed.fcmclient.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.shaeed.fcmclient.myui.SettingsScreen
@@ -28,7 +32,7 @@ class SettingsScreenTest {
         composeTestRule.setContent {
             SettingsScreen(navController = rememberNavController())
         }
-        composeTestRule.onNodeWithText("FCM Token").assertIsDisplayed()
+        composeTestRule.onNodeWithText("FCM Token").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -36,7 +40,7 @@ class SettingsScreenTest {
         composeTestRule.setContent {
             SettingsScreen(navController = rememberNavController())
         }
-        composeTestRule.onNodeWithText("Copy Token").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Copy Token").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -44,7 +48,7 @@ class SettingsScreenTest {
         composeTestRule.setContent {
             SettingsScreen(navController = rememberNavController())
         }
-        composeTestRule.onNodeWithText("Server Configuration").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Server Configuration").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -52,7 +56,7 @@ class SettingsScreenTest {
         composeTestRule.setContent {
             SettingsScreen(navController = rememberNavController())
         }
-        composeTestRule.onNodeWithText("Server Address", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Server Address", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -60,7 +64,7 @@ class SettingsScreenTest {
         composeTestRule.setContent {
             SettingsScreen(navController = rememberNavController())
         }
-        composeTestRule.onNodeWithText("SIP username", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("SIP username", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -68,7 +72,7 @@ class SettingsScreenTest {
         composeTestRule.setContent {
             SettingsScreen(navController = rememberNavController())
         }
-        composeTestRule.onNodeWithText("Save & Connect").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Save & Connect").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -76,7 +80,7 @@ class SettingsScreenTest {
         composeTestRule.setContent {
             SettingsScreen(navController = rememberNavController())
         }
-        composeTestRule.onNodeWithText("Restart SIPConnect Server").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Restart SIPConnect Server").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -84,6 +88,41 @@ class SettingsScreenTest {
         composeTestRule.setContent {
             SettingsScreen(navController = rememberNavController())
         }
-        composeTestRule.onNodeWithText("Restart").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Restart").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun voipClientSection_isDisplayed() {
+        composeTestRule.setContent {
+            SettingsScreen(navController = rememberNavController())
+        }
+        composeTestRule.onNodeWithText("VoIP Client").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun voipClientSection_listsBothClients() {
+        composeTestRule.setContent {
+            SettingsScreen(navController = rememberNavController())
+        }
+        composeTestRule.onNodeWithText("ZoIPer").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Linphone").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun voipClientSection_zoiperSelectedByDefault() {
+        composeTestRule.setContent {
+            SettingsScreen(navController = rememberNavController())
+        }
+        composeTestRule.onNodeWithText("ZoIPer").performScrollTo().assertIsSelected()
+    }
+
+    @Test
+    fun voipClientSection_tappingLinphoneSelectsIt() {
+        composeTestRule.setContent {
+            SettingsScreen(navController = rememberNavController())
+        }
+        composeTestRule.onNodeWithText("Linphone").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Linphone").assertIsSelected()
+        composeTestRule.onNodeWithText("ZoIPer").assertIsNotSelected()
     }
 }

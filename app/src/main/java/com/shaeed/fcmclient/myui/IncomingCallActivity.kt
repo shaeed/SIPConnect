@@ -4,10 +4,10 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.shaeed.fcmclient.data.addCallerToDb
 import com.shaeed.fcmclient.util.UtilFunctions
+import com.shaeed.fcmclient.util.VoipAppHelper
 
 class IncomingCallActivity: AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,14 +30,8 @@ class IncomingCallActivity: AppCompatActivity() {
         val timestamp = UtilFunctions.isoToMillis(timestampStr)
         addCallerToDb(from, "Incoming", timestamp, applicationContext)
 
-        // launch ZoiPer
-        val packageName = "com.zoiper.android.app"
-        val zoiperIntent = packageManager.getLaunchIntentForPackage(packageName)
-        if (zoiperIntent != null) {
-            startActivity(zoiperIntent)
-        } else {
-            Toast.makeText(this, "ZoiPer not installed.", Toast.LENGTH_LONG).show()
-        }
+        // Hand off to whichever SIP client is selected in Settings
+        VoipAppHelper.openApp(this)
 
         finish()
     }

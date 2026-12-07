@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -59,9 +61,11 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.shaeed.fcmclient.GlobalConfig
 import com.shaeed.fcmclient.data.AppMode
 import com.shaeed.fcmclient.util.PermissionsHelper
+import com.shaeed.fcmclient.util.VoipAppHelper
 import com.shaeed.fcmclient.network.RetrofitClient
 import com.shaeed.fcmclient.data.PrefKeys
 import com.shaeed.fcmclient.data.SharedPreferences
+import com.shaeed.fcmclient.data.VoipApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -82,12 +86,18 @@ fun SettingsScreen(navController: NavController) {
     var drawOverlaysGranted by remember {
         mutableStateOf(PermissionsHelper.canDrawOverlays(context))
     }
+    var selectedVoipApp by remember { mutableStateOf(VoipAppHelper.getSelectedApp(context)) }
+    var installedVoipApps by remember {
+        mutableStateOf(VoipApp.entries.filter { VoipAppHelper.isInstalled(context, it) }.toSet())
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 fullScreenIntentGranted = PermissionsHelper.canUseFullScreenIntent(context)
                 drawOverlaysGranted = PermissionsHelper.canDrawOverlays(context)
+                installedVoipApps =
+                    VoipApp.entries.filter { VoipAppHelper.isInstalled(context, it) }.toSet()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -133,14 +143,14 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            "Auto-open ZoIPer on Calls (Screen On)",
+                            "Auto-open ${selectedVoipApp.displayName} on Calls (Screen On)",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             "\"Display over other apps\" permission is required to automatically " +
-                                "open ZoIPer when a call arrives and your screen is on. " +
+                                "open ${selectedVoipApp.displayName} when a call arrives and your screen is on. " +
                                 "Without it, you must tap the notification manually.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
@@ -171,14 +181,15 @@ fun SettingsScreen(navController: NavController) {
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text(
-                            "Auto-open ZoIPer on Calls",
+                            "Auto-open ${selectedVoipApp.displayName} on Calls",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "Android 14+ requires explicit permission to automatically open ZoIPer " +
-                                "when a call arrives. Without it, you must tap the notification manually.",
+                            "Android 14+ requires explicit permission to automatically open " +
+                                "${selectedVoipApp.displayName} when a call arrives. " +
+                                "Without it, you must tap the notification manually.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -191,6 +202,59 @@ fun SettingsScreen(navController: NavController) {
                             context.startActivity(intent)
                         }) {
                             Text("Grant Permission")
+                        }
+                    }
+                }
+            }
+
+            Card(
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                elevation = CardDefaults.cardElevation(4.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("VoIP Client", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "Used when a call notification auto-opens a client, and when you tap " +
+                            "the call button in Call History.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    VoipApp.entries.forEach { app ->
+                        val select = {
+                            selectedVoipApp = app
+                            VoipAppHelper.setSelectedApp(context, app)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = selectedVoipApp == app,
+                                    onClick = select,
+                                    role = Role.RadioButton
+                                )
+                        ) {
+                            // onClick = null: the Row above owns the click and the a11y node.
+                            RadioButton(
+                                selected = selectedVoipApp == app,
+                                onClick = null
+                            )
+                            Text(app.displayName, modifier = Modifier.padding(start = 8.dp))
+                            if (app !in installedVoipApps) {
+                                Text(
+                                    "not installed",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
+                            }
                         }
                     }
                 }
