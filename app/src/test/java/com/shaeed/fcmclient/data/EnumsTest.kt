@@ -42,7 +42,8 @@ class EnumsTest {
             PrefKeys.SIP_SERVER_USER2,
             PrefKeys.SIP_SERVER_PASS2,
             PrefKeys.REGISTRATION_STATUS,
-            PrefKeys.APP_MODE
+            PrefKeys.APP_MODE,
+            PrefKeys.VOIP_APP
         )
         keys.forEach { assertTrue("Key must not be blank: $it", it.isNotBlank()) }
         assertEquals("All PrefKeys must be unique", keys.size, keys.toSet().size)
