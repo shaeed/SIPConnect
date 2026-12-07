@@ -39,6 +39,12 @@ class FakeMessageRepository : MessageRepository {
                 )
         }
 
+    override fun searchMessages(query: String): Flow<List<MessageEntity>> =
+        _messages.map { list ->
+            list.filter { !it.deleted && it.body.contains(query, ignoreCase = true) }
+                .sortedByDescending { it.timestamp }
+        }
+
     override suspend fun markAsRead(senderNormalized: String) {
         readSenders += senderNormalized
         _messages.value = _messages.value.map { msg ->

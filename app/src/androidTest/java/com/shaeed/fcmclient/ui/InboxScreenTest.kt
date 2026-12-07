@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -146,5 +147,117 @@ class InboxScreenTest {
         composeTestRule.onNodeWithText("+9999").performTouchInput { longClick() }
         composeTestRule.onNodeWithText("Cancel").performClick()
         composeTestRule.onNodeWithText("Delete Conversation").assertDoesNotExist()
+    }
+
+    private fun seedTwoConversations() {
+        fakeRepo.emit(listOf(
+            MessageEntity(
+                id = 1, threadId = 1,
+                sender = "+1234567890", senderNormalized = "+1234567890",
+                body = "Your OTP is 4321",
+                timestamp = 2_000_000L,
+                type = MessageType.INCOMING_GSM, read = true
+            ),
+            MessageEntity(
+                id = 2, threadId = 2,
+                sender = "+1999888777", senderNormalized = "+1999888777",
+                body = "Lunch at noon?",
+                timestamp = 1_000_000L,
+                type = MessageType.INCOMING_GSM, read = true
+            )
+        ))
+    }
+
+    @Test
+    fun searchIcon_isDisplayed() {
+        composeTestRule.setContent {
+            InboxScreen(navController = rememberNavController(), viewModel = viewModel)
+        }
+        composeTestRule.onNodeWithContentDescription("Search").assertIsDisplayed()
+    }
+
+    @Test
+    fun clickingSearch_showsSearchFieldAndHidesFab() {
+        composeTestRule.setContent {
+            InboxScreen(navController = rememberNavController(), viewModel = viewModel)
+        }
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+
+        composeTestRule.onNodeWithText("Search messages").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("New Message").assertDoesNotExist()
+    }
+
+    @Test
+    fun typingQuery_showsMatchingMessageAndHidesOthers() {
+        seedTwoConversations()
+        composeTestRule.setContent {
+            InboxScreen(navController = rememberNavController(), viewModel = viewModel)
+        }
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+        composeTestRule.onNodeWithText("Search messages").performTextInput("OTP")
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodes(hasText("Your OTP is 4321", substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText("Lunch at noon?", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun typingContactNumber_showsMatchingConversation() {
+        seedTwoConversations()
+        composeTestRule.setContent {
+            InboxScreen(navController = rememberNavController(), viewModel = viewModel)
+        }
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+        composeTestRule.onNodeWithText("Search messages").performTextInput("1999")
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodes(hasText("+1999888777")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText("Conversations").assertIsDisplayed()
+    }
+
+    @Test
+    fun unmatchedQuery_showsNoResultsMessage() {
+        seedTwoConversations()
+        composeTestRule.setContent {
+            InboxScreen(navController = rememberNavController(), viewModel = viewModel)
+        }
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+        composeTestRule.onNodeWithText("Search messages").performTextInput("zzzz")
+
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodes(hasText("No results", substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun closeSearch_restoresInboxTitleAndFab() {
+        seedTwoConversations()
+        composeTestRule.setContent {
+            InboxScreen(navController = rememberNavController(), viewModel = viewModel)
+        }
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+        composeTestRule.onNodeWithText("Search messages").performTextInput("OTP")
+        composeTestRule.onNodeWithContentDescription("Close search").performClick()
+
+        composeTestRule.onNodeWithText("Inbox").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("New Message").assertIsDisplayed()
+    }
+
+    @Test
+    fun clearSearch_emptiesQueryAndShowsHint() {
+        seedTwoConversations()
+        composeTestRule.setContent {
+            InboxScreen(navController = rememberNavController(), viewModel = viewModel)
+        }
+        composeTestRule.onNodeWithContentDescription("Search").performClick()
+        composeTestRule.onNodeWithText("Search messages").performTextInput("OTP")
+        composeTestRule.onNodeWithContentDescription("Clear search").performClick()
+
+        composeTestRule.onNodeWithText("Search by contact, number or message text")
+            .assertIsDisplayed()
     }
 }

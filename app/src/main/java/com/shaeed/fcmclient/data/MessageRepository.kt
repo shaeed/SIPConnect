@@ -7,6 +7,7 @@ interface MessageRepository {
     fun getConversationList(): Flow<List<MessageEntity>>
     fun getMessagesForSender(senderNormalized: String): Flow<List<MessageEntity>>
     fun getMessagesPage(senderNormalized: String): PagingSource<Int, MessageEntity>
+    fun searchMessages(query: String): Flow<List<MessageEntity>>
     suspend fun markAsRead(senderNormalized: String)
     suspend fun deleteMessages(senderNormalized: String)
     suspend fun deleteMessage(id: Long)
