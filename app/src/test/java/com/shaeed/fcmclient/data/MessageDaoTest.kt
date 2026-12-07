@@ -272,4 +272,85 @@ class MessageDaoTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun searchMessages_matchesBodySubstring() = runTest {
+        dao.insert(msg(body = "Your OTP is 1234", timestamp = 1000L))
+        dao.insert(msg(body = "Lunch at noon?", timestamp = 2000L))
+
+        dao.searchMessages("OTP").test {
+            val items = awaitItem()
+            assertEquals(1, items.size)
+            assertEquals("Your OTP is 1234", items[0].body)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun searchMessages_isCaseInsensitive() = runTest {
+        dao.insert(msg(body = "Your OTP is 1234"))
+
+        dao.searchMessages("otp").test {
+            assertEquals(1, awaitItem().size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun searchMessages_orderedByTimestampDesc() = runTest {
+        dao.insert(msg(body = "ping one", timestamp = 1000L))
+        dao.insert(msg(body = "ping two", timestamp = 3000L))
+        dao.insert(msg(body = "ping three", timestamp = 2000L))
+
+        dao.searchMessages("ping").test {
+            val items = awaitItem()
+            assertEquals(listOf(3000L, 2000L, 1000L), items.map { it.timestamp })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun searchMessages_excludesDeletedMessages() = runTest {
+        dao.insert(msg(body = "hidden hit", deleted = true))
+        dao.insert(msg(body = "visible hit", deleted = false))
+
+        dao.searchMessages("hit").test {
+            val items = awaitItem()
+            assertEquals(1, items.size)
+            assertEquals("visible hit", items[0].body)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun searchMessages_escapedWildcardMatchesLiterally() = runTest {
+        dao.insert(msg(body = "Discount of 50% today"))
+        dao.insert(msg(body = "No discount at all"))
+
+        // escapeLike turns "%" into an escaped literal, so it must not behave as a wildcard.
+        dao.searchMessages(escapeLike("50%")).test {
+            val items = awaitItem()
+            assertEquals(1, items.size)
+            assertEquals("Discount of 50% today", items[0].body)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun searchMessages_noMatch_emitsEmptyList() = runTest {
+        dao.insert(msg(body = "hello there"))
+
+        dao.searchMessages("zzz").test {
+            assertTrue(awaitItem().isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun escapeLike_escapesWildcardsAndEscapeCharacter() {
+        assertEquals("\\%", escapeLike("%"))
+        assertEquals("\\_", escapeLike("_"))
+        assertEquals("\\\\", escapeLike("\\"))
+        assertEquals("plain", escapeLike("plain"))
+    }
 }

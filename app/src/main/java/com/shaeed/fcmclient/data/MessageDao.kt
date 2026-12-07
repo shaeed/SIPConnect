@@ -35,6 +35,16 @@ interface MessageDao {
         ORDER BY timestamp ASC""")
     fun getMessagesPage(senderNormalized: String): PagingSource<Int, MessageEntity>
     
+    /**
+     * Case-insensitive substring search over message bodies. [query] must already have its
+     * LIKE wildcards escaped with a backslash (see RoomMessageRepository.escapeLike).
+     */
+    @Query("""
+        SELECT * FROM messages
+        WHERE deleted = 0 AND body LIKE '%' || :query || '%' ESCAPE '\'
+        ORDER BY timestamp DESC""")
+    fun searchMessages(query: String): Flow<List<MessageEntity>>
+
     @Query("UPDATE messages SET read = 1 WHERE senderNormalized = :senderNormalized")
     suspend fun markAsRead(senderNormalized: String)
 

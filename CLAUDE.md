@@ -36,7 +36,7 @@ The app uses a standard Android layered architecture with Jetpack Compose for UI
 - `MainActivity.kt` — Single-activity host with bottom nav (Call History, Inbox, Settings)
 - `SettingsScreen.kt` — Server IP, SIP credentials (user1/user2), and AppMode configuration
 - `CallHistoryScreen.kt` — Paginated call log display
-- `InboxScreen.kt` — SMS conversation list (paged)
+- `InboxScreen.kt` — SMS conversation list, plus inbox search (toolbar search icon). Results come from two sources: message bodies via `MessageDao.searchMessages` (SQL `LIKE`, wildcards escaped by `escapeLike` in `RoomMessageRepository.kt`) and contact-name/number matches filtered in-memory by `filterConversations`, since contact names only exist in the UI layer's phonebook
 - `IncomingCallActivity.kt` — Full-screen incoming call UI launched by FCM notification
 - `ComposeSmsActivity.kt` / `NewMessageScreen.kt` — SMS composition
 
