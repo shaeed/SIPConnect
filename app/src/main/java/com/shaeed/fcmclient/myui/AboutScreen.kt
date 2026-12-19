@@ -57,10 +57,11 @@ fun AboutScreen(navController: NavController) {
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
-                text = "Please install ZoiPer app and configure it with SIP account. This App will " +
+                text = "Please install a supported SIP client — ZoIPer or Linphone — and " +
+                        "configure it with your SIP account. This App will " +
                         "be used to register this device with SIP server to get the " +
                         "notification of call, " +
-                        "and invoke ZoiPer app.",
+                        "and invoke the client you picked in Settings.",
                 style = MaterialTheme.typography.bodyMedium
             )
 

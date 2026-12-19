@@ -12,6 +12,7 @@ object PrefKeys {
     const val SIP_SERVER_PASS2 = "sip_server_pass2"
     const val REGISTRATION_STATUS = "registration_status_on_server"
     const val APP_MODE = "app_mode"
+    const val VOIP_APP = "voip_app"
 }
 
 object PerfValues {

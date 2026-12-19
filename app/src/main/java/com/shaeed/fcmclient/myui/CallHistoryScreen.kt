@@ -3,8 +3,6 @@ package com.shaeed.fcmclient.myui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,11 +50,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.shaeed.fcmclient.data.CallLog
 import com.shaeed.fcmclient.data.GroupedCallLog
+import com.shaeed.fcmclient.util.VoipAppHelper
 import com.shaeed.fcmclient.util.UtilFunctions.formatTimestamp
 import com.shaeed.fcmclient.viewmodel.CallViewModel
 import com.shaeed.fcmclient.viewmodel.CallViewModelFactory
@@ -158,14 +156,7 @@ fun CallHistoryScreen(
                         Icon(Icons.Filled.ContentCopy, contentDescription = "Copy number")
                     }
                     IconButton(onClick = {
-                        val intent = Intent(Intent.ACTION_DIAL, "tel:${group.phoneNumber}".toUri()).apply {
-                            setPackage("com.zoiper.android.app")
-                        }
-                        if (intent.resolveActivity(context.packageManager) != null) {
-                            context.startActivity(intent)
-                        } else {
-                            Toast.makeText(context, "ZoiPer not installed.", Toast.LENGTH_SHORT).show()
-                        }
+                        VoipAppHelper.dial(context, group.phoneNumber)
                     }) {
                         Icon(
                             imageVector = Icons.Filled.Call,
@@ -294,14 +285,7 @@ fun CallLogItem(
         )
 
         IconButton(onClick = {
-            val intent = Intent(Intent.ACTION_DIAL, "tel:${call.phoneNumber}".toUri()).apply {
-                setPackage("com.zoiper.android.app")
-            }
-            if (intent.resolveActivity(context.packageManager) != null) {
-                context.startActivity(intent)
-            } else {
-                Toast.makeText(context, "ZoiPer not installed.", Toast.LENGTH_SHORT).show()
-            }
+            VoipAppHelper.dial(context, call.phoneNumber)
         }) {
             Icon(
                 imageVector = Icons.Filled.Call,
